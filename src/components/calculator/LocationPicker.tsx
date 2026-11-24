@@ -93,7 +93,7 @@ export function LocationPicker({ onSelect }: { onSelect: (result: LocalAverages)
         Dove si trova l&apos;immobile?
       </label>
       <p id={hintId} className="mt-1 text-sm text-white/55">
-        Scrivi il comune: ti proponiamo i valori medi reali della zona (solo Italia). Puoi sempre modificarli.
+        Scrivi il comune (solo Italia): dove ci sono dati pubblici affidabili ti proponiamo il prezzo medio della zona.
       </p>
       <div className="relative mt-4">
         <MapPin aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/50" strokeWidth={1.75} />

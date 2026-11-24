@@ -11,7 +11,7 @@ export function SimulatorSection({ id = "simulatore" }: { id?: string }) {
           eyebrow="Simulatore di redditività"
           tone="dark"
           title="Quanto potrebbe rendere il tuo immobile?"
-          description="Scegli il comune: ti proponiamo i valori medi reali della zona (fonti pubbliche come ISTAT e Inside Airbnb). Poi esplora lo scenario e scopri come incidono occupazione, tariffa media e commissione di gestione."
+          description="Scegli il comune: dove ci sono dati pubblici affidabili ti proponiamo il prezzo medio reale della zona. Poi esplora lo scenario e scopri come incidono occupazione, tariffa media e commissione di gestione."
         />
         <div className="mt-14 md:mt-16" data-reveal>
           <RevenueSimulator />

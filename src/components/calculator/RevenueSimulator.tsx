@@ -73,40 +73,49 @@ const parse = (raw: string) => {
   return Number(normalized);
 };
 
-const TYPE_LABEL: Record<string, string> = {
-  netto: "tasso netto di utilizzazione dei posti letto nelle strutture extra-alberghiere",
-  lordo: "tasso lordo di utilizzazione dei posti letto nelle strutture extra-alberghiere",
-  stima_insideairbnb: "stima di Inside Airbnb sugli annunci attivi",
-};
+function SourceLink({ value }: { value: LocalAverage }) {
+  return value.source ? (
+    <a href={value.source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
+      {value.source.nome}
+    </a>
+  ) : (
+    <>{value.fonte}</>
+  );
+}
 
-function SourceLine({ label, value, unit }: { label: string; value: LocalAverage | null; unit: string }) {
+function PriceLine({ value }: { value: LocalAverage | null }) {
   if (!value) {
     return (
       <li>
-        <span className="font-medium text-white">{label}:</span> nessun dato reale per questa zona, inserisci il tuo.
+        <span className="font-medium text-white">Prezzo medio per notte:</span> per questa zona non ci sono dati
+        pubblici affidabili, inserisci il tuo.
       </li>
     );
   }
-  const details = [
-    value.tipo ? TYPE_LABEL[value.tipo] ?? value.tipo : null,
-    value.annunci ? `${formatNumber(value.annunci)} annunci di case intere` : null,
-  ].filter(Boolean);
   return (
     <li>
-      <span className="font-medium text-white">
-        {label}: {formatNumber(value.valore)}
-        {unit}
-      </span>{" "}
-      — {areaLabel(value)}, fonte{" "}
-      {value.source ? (
-        <a href={value.source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
-          {value.source.nome}
-        </a>
-      ) : (
-        value.fonte
-      )}{" "}
-      ({value.periodo}
-      {details.length ? `; ${details.join("; ")}` : ""})
+      <span className="font-medium text-white">Prezzo medio richiesto per notte: {formatNumber(value.valore)} €</span>{" "}
+      — {areaLabel(value)}, fonte <SourceLink value={value} /> ({value.periodo}
+      {value.annunci ? `, ${formatNumber(value.annunci)} annunci attivi di case intere` : ""}). Rilevato in un mese
+      solo: in bassa stagione i prezzi sono di solito più bassi.
+    </li>
+  );
+}
+
+function OccupancyLine({ value }: { value: LocalAverage | null }) {
+  return (
+    <li>
+      <span className="font-medium text-white">Occupazione:</span> inserisci la tua stima. Non esiste una media
+      pubblica affidabile per singolo appartamento.
+      {value ? (
+        <>
+          {" "}
+          Per confronto, l&apos;indice <SourceLink value={value} /> {value.periodo} sull&apos;utilizzo dei posti letto in
+          case vacanze, B&amp;B e simili ({areaLabel(value)}) è {formatNumber(value.valore)}%: conta tutti i letti per
+          tutti i giorni dell&apos;anno, chiusure stagionali comprese, quindi è molto più basso dell&apos;occupazione di
+          un appartamento.
+        </>
+      ) : null}
     </li>
   );
 }
@@ -151,13 +160,15 @@ export function RevenueSimulator({ ctaHref = "/proprietari#valutazione" }: { cta
     setState({ raw: toRaw(EXAMPLE_SIMULATION), lastValid: EXAMPLE_SIMULATION });
   };
 
-  /** Valori medi reali della zona scelta: si applicano solo quelli disponibili, il resto resta com'è. */
+  /**
+   * Zona scelta: si precompila solo il prezzo medio reale (se c'è). L'occupazione resta al visitatore:
+   * l'indice ISTAT misura i posti letto su tutto l'anno e non è l'occupazione di un appartamento.
+   */
   const applyLocal = (result: LocalAverages) => {
     setLocal(result);
     setState((prev) => {
       const nextRaw = { ...prev.raw };
       if (result.nightlyRate) nextRaw.nightlyRate = String(Math.round(clampToLimits("nightlyRate", result.nightlyRate.valore)));
-      if (result.occupancy) nextRaw.occupancy = String(Math.round(clampToLimits("occupancy", result.occupancy.valore)));
       const parsed = parseAll(nextRaw);
       const ok = Object.keys(validateSimulation(parsed)).length === 0;
       return { raw: nextRaw, lastValid: ok ? parsed : prev.lastValid };
@@ -181,7 +192,9 @@ export function RevenueSimulator({ ctaHref = "/proprietari#valutazione" }: { cta
           <p className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white/75">
             <span aria-hidden="true" className={cn("size-1.5 rounded-full", isExample ? "bg-white/50" : "bg-turq-400")} />
             {local
-              ? `Valori medi reali per ${local.comune[1]}: puoi modificarli`
+              ? local.nightlyRate
+                ? `Prezzo medio reale per ${local.comune[1]}: puoi modificarlo`
+                : `Nessun prezzo medio pubblico per ${local.comune[1]}: inserisci i tuoi valori`
               : isExample
                 ? "Valori di esempio: modificali con i tuoi"
                 : "Scenario personalizzato"}
@@ -201,12 +214,12 @@ export function RevenueSimulator({ ctaHref = "/proprietari#valutazione" }: { cta
           <LocationPicker onSelect={applyLocal} />
           {local ? (
             <div className="mt-4 rounded-[3px] border border-white/10 bg-navy-950/60 p-4 text-sm leading-relaxed text-white/70" role="status">
-              <ul className="space-y-1.5">
-                <SourceLine label="Prezzo medio per notte" value={local.nightlyRate} unit=" €" />
-                <SourceLine label="Occupazione media" value={local.occupancy} unit="%" />
+              <ul className="space-y-2">
+                <PriceLine value={local.nightlyRate} />
+                <OccupancyLine value={local.occupancy} />
               </ul>
               <p className="mt-2 text-xs text-white/50">
-                Medie pubbliche della zona, non una stima del tuo immobile. Dati con licenza CC BY 4.0.
+                Medie pubbliche della zona, non una stima del tuo immobile. Dati ISTAT e Inside Airbnb, licenza CC BY 4.0.
               </p>
             </div>
           ) : null}
