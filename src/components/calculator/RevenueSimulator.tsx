@@ -13,10 +13,12 @@ import {
   validateSimulation,
   type SimulationInput,
 } from "@/lib/calculator";
+import { areaLabel, type LocalAverage, type LocalAverages } from "@/lib/local-averages";
 import { saveSimulation } from "@/lib/simulation-handoff";
 import { buttonClasses } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { AnimatedNumber } from "./AnimatedNumber";
+import { LocationPicker } from "./LocationPicker";
 
 type Key = keyof SimulationInput;
 
@@ -71,12 +73,51 @@ const parse = (raw: string) => {
   return Number(normalized);
 };
 
+const TYPE_LABEL: Record<string, string> = {
+  netto: "tasso netto di utilizzazione dei posti letto nelle strutture extra-alberghiere",
+  lordo: "tasso lordo di utilizzazione dei posti letto nelle strutture extra-alberghiere",
+  stima_insideairbnb: "stima di Inside Airbnb sugli annunci attivi",
+};
+
+function SourceLine({ label, value, unit }: { label: string; value: LocalAverage | null; unit: string }) {
+  if (!value) {
+    return (
+      <li>
+        <span className="font-medium text-white">{label}:</span> nessun dato reale per questa zona, inserisci il tuo.
+      </li>
+    );
+  }
+  const details = [
+    value.tipo ? TYPE_LABEL[value.tipo] ?? value.tipo : null,
+    value.annunci ? `${formatNumber(value.annunci)} annunci di case intere` : null,
+  ].filter(Boolean);
+  return (
+    <li>
+      <span className="font-medium text-white">
+        {label}: {formatNumber(value.valore)}
+        {unit}
+      </span>{" "}
+      — {areaLabel(value)}, fonte{" "}
+      {value.source ? (
+        <a href={value.source.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-white">
+          {value.source.nome}
+        </a>
+      ) : (
+        value.fonte
+      )}{" "}
+      ({value.periodo}
+      {details.length ? `; ${details.join("; ")}` : ""})
+    </li>
+  );
+}
+
 const parseAll = (raw: Record<Key, string>) =>
   Object.fromEntries((Object.keys(raw) as Key[]).map((k) => [k, parse(raw[k])])) as unknown as SimulationInput;
 
 export function RevenueSimulator({ ctaHref = "/proprietari#valutazione" }: { ctaHref?: string }) {
   const uid = useId();
   const [state, setState] = useState(() => ({ raw: toRaw(EXAMPLE_SIMULATION), lastValid: EXAMPLE_SIMULATION }));
+  const [local, setLocal] = useState<LocalAverages | null>(null);
   const { raw } = state;
   const values = useMemo(() => parseAll(raw), [raw]);
   const errors = validateSimulation(values);
@@ -105,7 +146,23 @@ export function RevenueSimulator({ ctaHref = "/proprietari#valutazione" }: { cta
       return { raw: nextRaw, lastValid: ok ? parsed : prev.lastValid };
     });
 
-  const reset = () => setState({ raw: toRaw(EXAMPLE_SIMULATION), lastValid: EXAMPLE_SIMULATION });
+  const reset = () => {
+    setLocal(null);
+    setState({ raw: toRaw(EXAMPLE_SIMULATION), lastValid: EXAMPLE_SIMULATION });
+  };
+
+  /** Valori medi reali della zona scelta: si applicano solo quelli disponibili, il resto resta com'è. */
+  const applyLocal = (result: LocalAverages) => {
+    setLocal(result);
+    setState((prev) => {
+      const nextRaw = { ...prev.raw };
+      if (result.nightlyRate) nextRaw.nightlyRate = String(Math.round(clampToLimits("nightlyRate", result.nightlyRate.valore)));
+      if (result.occupancy) nextRaw.occupancy = String(Math.round(clampToLimits("occupancy", result.occupancy.valore)));
+      const parsed = parseAll(nextRaw);
+      const ok = Object.keys(validateSimulation(parsed)).length === 0;
+      return { raw: nextRaw, lastValid: ok ? parsed : prev.lastValid };
+    });
+  };
 
   const normalize = (key: Key) => {
     const n = parse(raw[key]);
@@ -123,12 +180,16 @@ export function RevenueSimulator({ ctaHref = "/proprietari#valutazione" }: { cta
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white/75">
             <span aria-hidden="true" className={cn("size-1.5 rounded-full", isExample ? "bg-white/50" : "bg-turq-400")} />
-            {isExample ? "Valori di esempio: modificali con i tuoi" : "Scenario personalizzato"}
+            {local
+              ? `Valori medi reali per ${local.comune[1]}: puoi modificarli`
+              : isExample
+                ? "Valori di esempio: modificali con i tuoi"
+                : "Scenario personalizzato"}
           </p>
           <button
             type="button"
             onClick={reset}
-            disabled={isExample}
+            disabled={isExample && !local}
             className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-white/70 transition-colors hover:text-white disabled:opacity-40"
           >
             <RotateCcw aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -136,7 +197,22 @@ export function RevenueSimulator({ ctaHref = "/proprietari#valutazione" }: { cta
           </button>
         </div>
 
-        <div className="mt-8 space-y-9">
+        <div className="mt-8">
+          <LocationPicker onSelect={applyLocal} />
+          {local ? (
+            <div className="mt-4 rounded-[3px] border border-white/10 bg-navy-950/60 p-4 text-sm leading-relaxed text-white/70" role="status">
+              <ul className="space-y-1.5">
+                <SourceLine label="Prezzo medio per notte" value={local.nightlyRate} unit=" €" />
+                <SourceLine label="Occupazione media" value={local.occupancy} unit="%" />
+              </ul>
+              <p className="mt-2 text-xs text-white/50">
+                Medie pubbliche della zona, non una stima del tuo immobile. Dati con licenza CC BY 4.0.
+              </p>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="mt-9 space-y-9">
           {FIELDS.map((field) => {
             const limit = SIMULATION_LIMITS[field.key];
             const inputId = `${uid}-${field.key}`;
