@@ -153,8 +153,8 @@ export const faqItems: FaqItem[] = [
           modulo di valutazione
         </Link>{" "}
         nella pagina dedicata ai proprietari, scriverci su WhatsApp o chiamarci al{" "}
-        <a href="tel:+393519688178" className={linkClass}>
-          +39 351 968 8178
+        <a href="tel:+393522554502" className={linkClass}>
+          +39 352 255 4502
         </a>
         . Ti ricontatteremo per approfondire le caratteristiche dell&apos;immobile.
       </p>

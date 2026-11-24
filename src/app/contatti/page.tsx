@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/seo/metadata";
 export const metadata: Metadata = pageMetadata({
   title: "Contatti e consulenza",
   description:
-    "Contatta CHECK-iO per una consulenza sulla gestione del tuo immobile: chiamaci al +39 351 968 8178, scrivici su WhatsApp o compila il modulo di richiesta.",
+    "Contatta CHECK-iO per una consulenza sulla gestione del tuo immobile: chiamaci al +39 352 255 4502, scrivici su WhatsApp o compila il modulo di richiesta.",
   path: "/contatti",
 });
 

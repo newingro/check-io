@@ -55,12 +55,12 @@ export const siteConfig = {
 
   contact: {
     phone: {
-      display: "+39 351 968 8178",
-      e164: "+393519688178",
+      display: "+39 352 255 4502",
+      e164: "+393522554502",
     },
     whatsapp: {
       /** Numero in formato internazionale senza "+" (richiesto da wa.me). */
-      number: "393519688178",
+      number: "393522554502",
       defaultMessage:
         "Buongiorno, vorrei ricevere informazioni sui servizi di property management di CHECK-iO.",
     },
