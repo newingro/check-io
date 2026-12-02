@@ -11,8 +11,12 @@ function companyDetails() {
   const c = siteConfig.company;
   const details: string[] = [];
   if (c.registeredOffice) details.push(`Sede legale: ${c.registeredOffice}`);
-  if (c.vatNumber) details.push(`P. IVA ${c.vatNumber}`);
-  if (c.taxCode && c.taxCode !== c.vatNumber) details.push(`C.F. ${c.taxCode}`);
+  if (c.vatNumber && c.taxCode === c.vatNumber) details.push(`P. IVA e C.F. ${c.vatNumber}`);
+  else {
+    if (c.vatNumber) details.push(`P. IVA ${c.vatNumber}`);
+    if (c.taxCode) details.push(`C.F. ${c.taxCode}`);
+  }
+  if (c.companyRegister) details.push(c.companyRegister);
   if (c.reaNumber) details.push(`REA ${c.reaNumber}`);
   if (c.shareCapital) details.push(`Capitale sociale ${c.shareCapital}`);
   if (c.pec) details.push(`PEC ${c.pec}`);

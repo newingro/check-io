@@ -15,7 +15,9 @@ export default function PrivacyPolicyPage() {
   const { company, contact, legal } = siteConfig;
   const holderDetails = [
     company.registeredOffice && `sede legale in ${company.registeredOffice}`,
-    company.vatNumber && `P. IVA ${company.vatNumber}`,
+    company.vatNumber &&
+      (company.taxCode === company.vatNumber ? `P. IVA e codice fiscale ${company.vatNumber}` : `P. IVA ${company.vatNumber}`),
+    company.reaNumber && `REA ${company.reaNumber}`,
   ].filter(Boolean);
 
   return (

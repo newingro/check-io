@@ -28,7 +28,20 @@ export function organizationJsonLd() {
   };
   if (siteConfig.company.vatNumber) organization.vatID = siteConfig.company.vatNumber;
   if (siteConfig.contact.email) organization.email = siteConfig.contact.email;
-  if (siteConfig.company.registeredOffice) organization.address = siteConfig.company.registeredOffice;
+  const address = siteConfig.company.registeredAddress;
+  if (address) {
+    organization.address = {
+      "@type": "PostalAddress",
+      streetAddress: address.street,
+      postalCode: address.postalCode,
+      addressLocality: address.city,
+      addressRegion: address.province,
+      addressCountry: "IT",
+    };
+  } else if (siteConfig.company.registeredOffice) {
+    organization.address = siteConfig.company.registeredOffice;
+  }
+  if (siteConfig.company.taxCode) organization.taxID = siteConfig.company.taxCode;
 
   return {
     "@context": "https://schema.org",

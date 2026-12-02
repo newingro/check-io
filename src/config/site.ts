@@ -11,13 +11,25 @@
 
 export type Nullable<T> = T | null;
 
+export interface PostalAddress {
+  street: string;
+  postalCode: string;
+  city: string;
+  province: string;
+}
+
 export interface CompanyInfo {
   /** Ragione sociale (verificata). */
   legalName: string;
   vatNumber: Nullable<string>;
   taxCode: Nullable<string>;
   registeredOffice: Nullable<string>;
+  /** Sede legale scomposta, per i dati strutturati (schema.org). */
+  registeredAddress: Nullable<PostalAddress>;
+  /** Ufficio del Registro Imprese e numero di iscrizione (art. 2250 c.c.). */
+  companyRegister: Nullable<string>;
   reaNumber: Nullable<string>;
+  /** Capitale sociale, con quello effettivamente versato (art. 2250 c.c.). */
   shareCapital: Nullable<string>;
   pec: Nullable<string>;
 }
@@ -43,14 +55,17 @@ export const siteConfig = {
   language: "it-IT",
   areaServed: "Italia",
 
+  /** Dati dalla visura camerale del Registro Imprese (documento T 579054233 del 26/10/2024). */
   company: {
     legalName: "Immobiliare Monte Olimpo S.r.l.",
-    vatNumber: null,
-    taxCode: null,
-    registeredOffice: null,
-    reaNumber: null,
-    shareCapital: null,
-    pec: null,
+    vatNumber: "02588690970",
+    taxCode: "02588690970",
+    registeredOffice: "Via Antonio Meucci 40, 59100 Prato (PO)",
+    registeredAddress: { street: "Via Antonio Meucci 40", postalCode: "59100", city: "Prato", province: "PO" },
+    companyRegister: "Registro Imprese di Pistoia-Prato n. 02588690970",
+    reaNumber: "PO-616849",
+    shareCapital: "€ 68.000,00 (versato € 17.000,00)",
+    pec: "monteolimposrl@pec.it",
   } satisfies CompanyInfo,
 
   contact: {
@@ -64,8 +79,8 @@ export const siteConfig = {
       defaultMessage:
         "Buongiorno, vorrei ricevere informazioni sui servizi di property management di CHECK-iO.",
     },
-    /** Email pubblica aziendale: da inserire solo quando verificata. */
-    email: null as Nullable<string>,
+    /** Email pubblica aziendale (casella attiva, confermata dal titolare il 2/12/2026). */
+    email: "info@check-io.it" as Nullable<string>,
   },
 
   consultation: {
@@ -79,7 +94,7 @@ export const siteConfig = {
 
   legal: {
     /** Data dell'ultimo aggiornamento dei documenti legali (ISO). */
-    lastUpdated: "2026-11-18",
+    lastUpdated: "2026-12-02",
     /**
      * Impostare a `true` solo dopo la revisione di un professionista e
      * l'inserimento dei dati del titolare mancanti.
@@ -113,6 +128,8 @@ export function getLaunchChecklist(config: SiteConfig = siteConfig) {
     vatNumber: "Partita IVA",
     taxCode: "Codice fiscale",
     registeredOffice: "Sede legale",
+    registeredAddress: "Sede legale (indirizzo scomposto)",
+    companyRegister: "Iscrizione al Registro Imprese",
     reaNumber: "Numero REA",
     shareCapital: "Capitale sociale",
     pec: "Indirizzo PEC",
